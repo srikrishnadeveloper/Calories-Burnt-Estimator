@@ -200,3 +200,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 For support and questions, please open an issue on the repository or contact the development team.
 
+
+---
+
+Looking for a deep dive and demo guide? See the PRESENTATION.md in this repo.
+
