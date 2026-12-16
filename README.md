@@ -93,6 +93,16 @@ assets/
    flutter run
    ```
 
+### Demo web build
+
+For screenshots, design review, or portfolio walkthroughs, build the explicit demo mode:
+
+```bash
+flutter build web --dart-define=CALORIES_DEMO=true
+```
+
+Demo mode simulates a short walking session after the user creates a profile and starts tracking, so web captures can show changing steps, calories, pace, and the live map path without device motion sensors. Leave `CALORIES_DEMO` unset for normal tracking.
+
 ## Architecture Overview
 
 ### State Management

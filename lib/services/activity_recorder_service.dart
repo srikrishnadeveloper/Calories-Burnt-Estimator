@@ -10,6 +10,11 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../models/user.dart';
 
+// CALORIES_DEMO is an explicit credential-free review mode for web builds.
+// It simulates a short walk so portfolio/review captures do not depend on
+// device motion sensors; leave it unset for normal tracking.
+const _demoMode = String.fromEnvironment('CALORIES_DEMO') == 'true';
+
 class ActivityRecorderService {
   StreamSubscription<StepCount>? _stepSub;
   StreamSubscription<Position>? _posSub;
@@ -18,10 +23,12 @@ class ActivityRecorderService {
   StreamSubscription<UserAccelerometerEvent>? _userAccSub;
   StreamSubscription<GyroscopeEvent>? _gyroSub;
   Timer? _imuDecayTimer;
+  Timer? _demoTimer;
 
   int _baselineSteps = 0;
   int _todaySteps = 0;
   int _prevTodaySteps = 0;
+  int _liveDemoTick = 0;
   DateTime? _lastStepTime;
   // distance and timestamps can be added later if needed
 
@@ -66,6 +73,11 @@ class ActivityRecorderService {
   }
 
   Future<void> start(User user) async {
+    if (_demoMode) {
+      _startDemo(user);
+      return;
+    }
+
     // Request permissions: activity recognition and location (for speed/accuracy perks)
     await _ensurePermissions();
 
@@ -214,10 +226,61 @@ class ActivityRecorderService {
     });
   }
 
+  Position _demoPosition(int tick) {
+    return Position(
+      latitude: 11.0168 + tick * 0.000028,
+      longitude: 76.9558 + tick * 0.000018,
+      timestamp: DateTime.now(),
+      accuracy: 4.5,
+      altitude: 431,
+      altitudeAccuracy: 3,
+      heading: 52,
+      headingAccuracy: 8,
+      speed: 1.35,
+      speedAccuracy: 0.2,
+      isMocked: true,
+    );
+  }
+
+  void _startDemo(User user) {
+    _todaySteps = 0;
+    _prevTodaySteps = 0;
+    _liveDemoTick = 0;
+    final initial = _demoPosition(0);
+    _currentPos = initial;
+    _path
+      ..clear()
+      ..add(initial);
+    _currentPosCtrl.add(initial);
+
+    _demoTimer?.cancel();
+    _demoTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _liveDemoTick += 1;
+      final pos = _demoPosition(_liveDemoTick);
+      _currentPos = pos;
+      _currentPosCtrl.add(pos);
+      if (_paused) return;
+
+      _todaySteps += 2;
+      _prevTodaySteps = _todaySteps;
+      _lastStepTime = DateTime.now();
+      _touchImuMovement();
+      _stepsCtrl.add(_todaySteps);
+      _caloriesCtrl.add(_estimateCalories(
+        userWeightKg: user.weight,
+        steps: _todaySteps,
+        heightCm: user.height,
+      ));
+      _paceCtrl.add(1.3 + math.sin(_liveDemoTick / 4) * 0.18);
+      _path.add(pos);
+    });
+  }
+
   Future<void> stop() async {
     await _stepSub?.cancel();
     await _posSub?.cancel();
     await _seedWatcher?.cancel();
+    _demoTimer?.cancel();
     _warmupTimer?.cancel();
     await _userAccSub?.cancel();
     await _gyroSub?.cancel();
@@ -226,6 +289,7 @@ class ActivityRecorderService {
     _stepSub = null;
     _posSub = null;
     _seedWatcher = null;
+    _demoTimer = null;
     _warmupTimer = null;
     _userAccSub = null;
     _gyroSub = null;
