@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' hide ActivityType;
 
 import '../models/activity.dart';
 import '../models/path_point.dart';
+import '../models/user.dart';
 import '../services/local_storage_service.dart';
 import '../services/activity_recorder_service.dart';
 import 'user_provider.dart';
+
+const _demoMode = String.fromEnvironment('CALORIES_DEMO') == 'true';
 
 class ActivityProvider extends ChangeNotifier {
   final _storage = LocalStorageService();
@@ -45,13 +48,77 @@ class ActivityProvider extends ChangeNotifier {
     _activities
       ..clear()
       ..addAll(await _storage.loadActivities());
+    if (_demoMode && _activities.isEmpty) {
+      final now = DateTime.now();
+      final seeded = [
+        Activity.create(
+          name: 'Walking',
+          metValue: 4.3,
+          type: ActivityType.cardio,
+          icon: '🚶‍♂️',
+          date: now.subtract(const Duration(days: 1)),
+          duration: 35,
+          userWeight: 70,
+          notes: 'Demo baseline · evening walk',
+        ),
+        Activity.create(
+          name: 'Cycling',
+          metValue: 6.0,
+          type: ActivityType.cardio,
+          icon: '🚴‍♂️',
+          date: now.subtract(const Duration(days: 2)),
+          duration: 42,
+          userWeight: 70,
+          notes: 'Demo baseline · commute ride',
+        ),
+        Activity.create(
+          name: 'Yoga',
+          metValue: 3.0,
+          type: ActivityType.other,
+          icon: '🧘‍♀️',
+          date: now.subtract(const Duration(days: 4)),
+          duration: 25,
+          userWeight: 70,
+          notes: 'Demo baseline · mobility session',
+        ),
+        Activity.create(
+          name: 'Running',
+          metValue: 9.8,
+          type: ActivityType.cardio,
+          icon: '🏃‍♂️',
+          date: now.subtract(const Duration(days: 5)),
+          duration: 18,
+          userWeight: 70,
+          notes: 'Demo baseline · interval run',
+        ),
+      ];
+      _activities.addAll(seeded);
+      for (final activity in seeded) {
+        await _storage.saveActivity(activity);
+      }
+    }
     _dailyGoal = await _storage.getDailyStepsGoal();
+    final savedPath = await _storage.loadPathForDate(_today);
+    _recorder.seedPath(savedPath.map(
+      (point) => Position(
+        latitude: point.latitude,
+        longitude: point.longitude,
+        timestamp: point.timestamp,
+        accuracy: 0,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0,
+      ),
+    ));
     notifyListeners();
   }
 
   Future<void> startAutoTracking(UserProvider userProvider) async {
     if (userProvider.user == null) return;
-  if (_tracking) return;
+    if (_tracking) return;
     await _recorder.start(userProvider.user!);
     _stepsSub?.cancel();
     _kcalSub?.cancel();
@@ -71,24 +138,6 @@ class ActivityProvider extends ChangeNotifier {
     _curPosSub?.cancel();
     _curPosSub = _recorder.currentPositionStream.listen((_) {
       notifyListeners();
-    });
-    // Persist new path points every 10 updates
-    int counter = 0;
-    Geolocator.getPositionStream().listen((pos) async {
-      counter++;
-      if (counter % 10 == 0 && _recorder.path.isNotEmpty) {
-        final list = _recorder.path;
-        final start = list.length > 10 ? list.length - 10 : 0;
-        final tail = list.sublist(start);
-        final pts = tail
-            .map((e) => PathPoint(
-                  latitude: e.latitude,
-                  longitude: e.longitude,
-                  timestamp: e.timestamp,
-                ))
-            .toList();
-        await _storage.appendPathPoints(pts);
-      }
     });
     _tracking = true;
     // Start elapsed timer
@@ -130,22 +179,64 @@ class ActivityProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> stopAutoTracking() async {
-  // Stop any pending countdown
-  cancelCountdown();
+  Future<Activity?> stopAutoTracking({User? user}) async {
+    cancelCountdown();
+    final steps = _liveSteps;
+    final calories = _liveCalories;
+    final elapsed = _elapsedSeconds;
+
+    final recordedPath = _recorder.path
+        .map(
+          (position) => PathPoint(
+            latitude: position.latitude,
+            longitude: position.longitude,
+            timestamp: position.timestamp,
+          ),
+        )
+        .toList();
+    if (recordedPath.length >= 2) {
+      await _storage.appendPathPoints(recordedPath);
+    }
+
     await _recorder.stop();
     await _stepsSub?.cancel();
     await _kcalSub?.cancel();
     await _paceSub?.cancel();
     await _curPosSub?.cancel();
     _tracking = false;
-    // Reset live metrics so calories only show while active
+
+    Activity? saved;
+    if (user != null && (steps > 0 || elapsed >= 5)) {
+      final durationMinutes = elapsed <= 60 ? 1 : (elapsed / 60).ceil();
+      const metValue = 4.3; // walking, moderate pace
+      final metEstimate = Activity.calculateCaloriesBurned(
+        metValue,
+        user.weight,
+        durationMinutes,
+      );
+      saved = Activity(
+        id: 'tracked-${DateTime.now().millisecondsSinceEpoch}',
+        name: 'Tracked walk',
+        metValue: metValue,
+        type: ActivityType.cardio,
+        icon: '🚶‍♂️',
+        date: DateTime.now(),
+        duration: durationMinutes,
+        userWeight: user.weight,
+        caloriesBurnt: calories > 0 ? calories : metEstimate,
+        notes: '$steps steps recorded live',
+      );
+      await add(saved);
+    }
+
+    _liveSteps = 0;
     _liveCalories = 0;
     _livePace = 0;
     _elapsedTimer?.cancel();
     _elapsedTimer = null;
     _elapsedSeconds = 0;
     notifyListeners();
+    return saved;
   }
 
   Future<void> setDailyGoal(int steps) async {
@@ -173,6 +264,13 @@ class ActivityProvider extends ChangeNotifier {
             a.date.year == today.year &&
             a.date.month == today.month &&
             a.date.day == today.day)
+        .fold(0.0, (sum, a) => sum + a.caloriesBurnt);
+  }
+
+  double get totalCaloriesWeek {
+    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+    return _activities
+        .where((a) => a.date.isAfter(cutoff))
         .fold(0.0, (sum, a) => sum + a.caloriesBurnt);
   }
 

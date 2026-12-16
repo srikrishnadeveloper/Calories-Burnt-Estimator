@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as latlng;
 import 'package:connectivity_plus/connectivity_plus.dart';
 
+import '../models/activity.dart';
 import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../providers/activity_provider.dart';
@@ -104,156 +105,186 @@ class _ProfileSetupState extends State<_ProfileSetup> {
     final title = widget.isEditing ? 'Edit Profile' : 'Create Your Profile';
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Card(
-        elevation: 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _nameCtrl,
-                  textInputAction: TextInputAction.next,
-                  decoration: _dec('Name', icon: Icons.person_outline),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
-                ),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _ageCtrl,
-                      decoration: _dec('Age', icon: Icons.cake_outlined),
-                      textInputAction: TextInputAction.next,
-                      keyboardType: TextInputType.number,
-                      validator: (v) =>
-                          (int.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Card(
+            elevation: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              child: Form(
+                key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.w700),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: DropdownButtonFormField<Gender>(
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _nameCtrl,
+                      textInputAction: TextInputAction.next,
+                      decoration: _dec('Name', icon: Icons.person_outline),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter a name'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _ageCtrl,
+                          decoration: _dec('Age', icon: Icons.cake_outlined),
+                          textInputAction: TextInputAction.next,
+                          keyboardType: TextInputType.number,
+                          validator: (v) => (int.tryParse(v ?? '') ?? 0) > 0
+                              ? null
+                              : 'Invalid',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: DropdownButtonFormField<Gender>(
+                          isExpanded: true,
+                          value: _gender,
+                          decoration: _dec('Gender', icon: Icons.wc_outlined),
+                          items: Gender.values
+                              .map((g) => DropdownMenuItem(
+                                    value: g,
+                                    child: Text(g.displayName),
+                                  ))
+                              .toList(),
+                          onChanged: (v) =>
+                              setState(() => _gender = v ?? _gender),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _weightCtrl,
+                          decoration: _dec('Weight (kg)',
+                              icon: Icons.monitor_weight_outlined),
+                          textInputAction: TextInputAction.next,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
+                              ? null
+                              : 'Invalid',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _heightCtrl,
+                          decoration:
+                              _dec('Height (cm)', icon: Icons.height_outlined),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
+                              ? null
+                              : 'Invalid',
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<ActivityLevel>(
                       isExpanded: true,
-                      value: _gender,
-                      decoration: _dec('Gender', icon: Icons.wc_outlined),
-                      items: Gender.values
+                      value: _level,
+                      decoration: _dec('Activity level',
+                          icon: Icons.fitness_center_outlined),
+                      items: ActivityLevel.values
+                          .map((l) => DropdownMenuItem(
+                                value: l,
+                                child: Text(l.displayName),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setState(() => _level = v ?? _level),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<Goal>(
+                      isExpanded: true,
+                      value: _goal,
+                      decoration: _dec('Goal', icon: Icons.flag_outlined),
+                      items: Goal.values
                           .map((g) => DropdownMenuItem(
                                 value: g,
                                 child: Text(g.displayName),
                               ))
                           .toList(),
-                      onChanged: (v) => setState(() => _gender = v ?? _gender),
+                      onChanged: (v) => setState(() => _goal = v ?? _goal),
                     ),
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _weightCtrl,
-                      decoration: _dec('Weight (kg)',
-                          icon: Icons.monitor_weight_outlined),
-                      textInputAction: TextInputAction.next,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
-                          ? null
-                          : 'Invalid',
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton.icon(
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.save_outlined),
+                        label: Text(_saving ? 'Saving…' : 'Save Profile'),
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                if (_formKey.currentState?.validate() != true)
+                                  return;
+                                setState(() => _saving = true);
+                                final user = User.create(
+                                  name: _nameCtrl.text.trim(),
+                                  age: int.parse(_ageCtrl.text),
+                                  gender: _gender,
+                                  weight: double.parse(_weightCtrl.text),
+                                  height: double.parse(_heightCtrl.text),
+                                  activityLevel: _level,
+                                  goal: _goal,
+                                );
+                                await context
+                                    .read<UserProvider>()
+                                    .setUser(user);
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                      content: Text('Profile saved')),
+                                );
+                                setState(() => _saving = false);
+                                if (widget.isEditing)
+                                  Navigator.of(context).pop();
+                              },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _heightCtrl,
-                      decoration:
-                          _dec('Height (cm)', icon: Icons.height_outlined),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
-                          ? null
-                          : 'Invalid',
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<ActivityLevel>(
-                  isExpanded: true,
-                  value: _level,
-                  decoration: _dec('Activity level',
-                      icon: Icons.fitness_center_outlined),
-                  items: ActivityLevel.values
-                      .map((l) => DropdownMenuItem(
-                            value: l,
-                            child: Text(l.displayName),
-                          ))
-                      .toList(),
-                  onChanged: (v) => setState(() => _level = v ?? _level),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<Goal>(
-                  isExpanded: true,
-                  value: _goal,
-                  decoration: _dec('Goal', icon: Icons.flag_outlined),
-                  items: Goal.values
-                      .map((g) => DropdownMenuItem(
-                            value: g,
-                            child: Text(g.displayName),
-                          ))
-                      .toList(),
-                  onChanged: (v) => setState(() => _goal = v ?? _goal),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.save_outlined),
-                    label: Text(_saving ? 'Saving…' : 'Save Profile'),
-                    onPressed: _saving
-                        ? null
-                        : () async {
-                            if (_formKey.currentState?.validate() != true)
-                              return;
-                            setState(() => _saving = true);
-                            final user = User.create(
-                              name: _nameCtrl.text.trim(),
-                              age: int.parse(_ageCtrl.text),
-                              gender: _gender,
-                              weight: double.parse(_weightCtrl.text),
-                              height: double.parse(_heightCtrl.text),
-                              activityLevel: _level,
-                              goal: _goal,
-                            );
-                            await context.read<UserProvider>().setUser(user);
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Profile saved')),
-                            );
-                            setState(() => _saving = false);
-                            if (widget.isEditing) Navigator.of(context).pop();
-                          },
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+IconData _activityIconFor(Activity activity) {
+  switch (activity.name) {
+    case 'Walking':
+    case 'Tracked walk':
+      return Icons.directions_walk_outlined;
+    case 'Running':
+      return Icons.directions_run_outlined;
+    case 'Cycling':
+      return Icons.directions_bike_outlined;
+    case 'Yoga':
+      return Icons.self_improvement_outlined;
+    case 'Hiking':
+      return Icons.hiking_outlined;
+    default:
+      return Icons.fitness_center_outlined;
   }
 }
 
@@ -271,54 +302,69 @@ class _Dashboard extends StatelessWidget {
       },
       child: Stack(
         children: [
-          ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _SummaryCard(user: user),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: const _LiveStatsRow(),
-                ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _SummaryCard(user: user),
+                  const SizedBox(height: 12),
+                  const _WeeklyActivityCard(),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: const _LiveStatsRow(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _TrackingControlButton(),
+                  const SizedBox(height: 8),
+                  const _LogActivityButton(),
+                  const SizedBox(height: 8),
+                  const _ElapsedTimerBlock(),
+                  const SizedBox(height: 12),
+                  const _LiveMapCard(),
+                  const SizedBox(height: 16),
+                  Text('Activities',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  if (activities.isEmpty)
+                    const Text('No activities yet.')
+                  else
+                    ...activities.reversed
+                        .map((a) => Card(
+                              child: ListTile(
+                                leading: Icon(
+                                  _activityIconFor(a),
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 28,
+                                ),
+                                title: Text(a.name),
+                                subtitle: Text(
+                                    '${a.duration} min • MET ${a.metValue}${a.notes == null ? '' : '\n${a.notes}'}'),
+                                trailing: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                        '${a.caloriesBurnt.toStringAsFixed(0)} cal',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w600)),
+                                    Text(
+                                        '${a.date.month}/${a.date.day}/${a.date.year}'),
+                                  ],
+                                ),
+                                onLongPress: () => context
+                                    .read<ActivityProvider>()
+                                    .remove(a.id),
+                              ),
+                            ))
+                        .toList(),
+                ],
               ),
-              const SizedBox(height: 12),
-              _TrackingControlButton(),
-              const SizedBox(height: 8),
-              const _ElapsedTimerBlock(),
-              const SizedBox(height: 12),
-              const _LiveMapCard(),
-              const SizedBox(height: 16),
-              Text('Activities', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (activities.isEmpty)
-                const Text('No activities yet.')
-              else
-                ...activities
-                    .map((a) => Card(
-                          child: ListTile(
-                            leading: Text(a.icon,
-                                style: const TextStyle(fontSize: 22)),
-                            title: Text(a.name),
-                            subtitle:
-                                Text('${a.duration} min • MET ${a.metValue}'),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text('${a.caloriesBurnt.toStringAsFixed(0)} cal',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w600)),
-                                Text(
-                                    '${a.date.month}/${a.date.day}/${a.date.year}'),
-                              ],
-                            ),
-                            onLongPress: () =>
-                                context.read<ActivityProvider>().remove(a.id),
-                          ),
-                        ))
-                    .toList(),
-            ],
+            ),
           ),
           const _CountdownOverlay(),
         ],
@@ -334,7 +380,12 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goal = user.calculateDailyCalorieGoal();
-    final today = context.watch<ActivityProvider>().totalCaloriesToday;
+    final activityProv = context.watch<ActivityProvider>();
+    final today = activityProv.totalCaloriesToday;
+    final week = activityProv.totalCaloriesWeek;
+    final bmr = user.calculateBMR();
+    final tdee = user.calculateTDEE();
+    final bmi = user.calculateBMI();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -346,8 +397,13 @@ class _SummaryCard extends StatelessWidget {
                     const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Wrap(spacing: 12, runSpacing: 8, children: [
-              _chip('Daily goal', goal.toStringAsFixed(0)),
+              _chip('Daily goal', '${goal.toStringAsFixed(0)} cal'),
               _chip('Today', '${today.toStringAsFixed(0)} cal'),
+              _chip('7 days', '${week.toStringAsFixed(0)} cal'),
+              _chip('BMR', bmr.toStringAsFixed(0)),
+              _chip('TDEE', tdee.toStringAsFixed(0)),
+              _chip('BMI',
+                  '${bmi.toStringAsFixed(1)} · ${user.getBMICategory()}'),
             ]),
           ],
         ),
@@ -357,6 +413,116 @@ class _SummaryCard extends StatelessWidget {
 
   Widget _chip(String label, String value) {
     return Chip(label: Text('$label: $value'));
+  }
+}
+
+class _WeeklyActivityCard extends StatelessWidget {
+  const _WeeklyActivityCard();
+
+  String _weekdayLabel(int weekday) =>
+      const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][weekday - 1];
+
+  @override
+  Widget build(BuildContext context) {
+    final activities = context.watch<ActivityProvider>().activities;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final days = List.generate(
+      7,
+      (index) => today.subtract(Duration(days: 6 - index)),
+    );
+    final totals = days
+        .map(
+          (day) => activities
+              .where(
+                (activity) =>
+                    activity.date.year == day.year &&
+                    activity.date.month == day.month &&
+                    activity.date.day == day.day,
+              )
+              .fold(0.0, (sum, activity) => sum + activity.caloriesBurnt),
+        )
+        .toList();
+    final maxCalories = totals.fold<double>(
+      1,
+      (maxSoFar, value) => value > maxSoFar ? value : maxSoFar,
+    );
+    final weekTotal = totals.fold(0.0, (sum, value) => sum + value);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  '7-day activity trend',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  '${weekTotal.toStringAsFixed(0)} kcal',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 126,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var index = 0; index < days.length; index++)
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            totals[index] >= 1
+                                ? totals[index].toStringAsFixed(0)
+                                : '',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 350),
+                            width: 24,
+                            height: 8 + (72 * totals[index] / maxCalories),
+                            decoration: BoxDecoration(
+                              color: totals[index] >= 1
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceVariant,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            _weekdayLabel(days[index].weekday),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).hintColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -574,6 +740,7 @@ class _LiveStatsRow extends StatelessWidget {
               ),
             );
             if (v != null && v > 0) {
+              if (!context.mounted) return;
               await context.read<ActivityProvider>().setDailyGoal(v);
             }
           },
@@ -589,8 +756,8 @@ class _TrackingControlButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final userProv = context.watch<UserProvider>();
     final p = context.watch<ActivityProvider>();
-  final isOn = p.isTracking;
-  final isCounting = p.isCountingDown;
+    final isOn = p.isTracking;
+    final isCounting = p.isCountingDown;
     return SizedBox(
       width: double.infinity,
       height: 56,
@@ -604,10 +771,13 @@ class _TrackingControlButton extends StatelessWidget {
         ),
         icon: Icon(isOn
             ? Icons.stop_circle_outlined
-            : (isCounting ? Icons.hourglass_bottom : Icons.play_circle_outline)),
-        label: Text(isOn
-            ? 'Stop tracking'
-            : (isCounting ? 'Starting…' : 'Start tracking'),
+            : (isCounting
+                ? Icons.hourglass_bottom
+                : Icons.play_circle_outline)),
+        label: Text(
+            isOn
+                ? 'Stop tracking'
+                : (isCounting ? 'Starting…' : 'Start tracking'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         onPressed: () async {
           if (!isOn) {
@@ -617,9 +787,192 @@ class _TrackingControlButton extends StatelessWidget {
                   .beginStartCountdown(userProv, seconds: 5);
             }
           } else {
-            // Stop
-            await context.read<ActivityProvider>().stopAutoTracking();
+            final saved = await context
+                .read<ActivityProvider>()
+                .stopAutoTracking(user: userProv.user);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(saved == null
+                    ? 'Tracking stopped'
+                    : 'Tracked walk saved to activity history'),
+              ),
+            );
           }
+        },
+      ),
+    );
+  }
+}
+
+class _LogActivityButton extends StatelessWidget {
+  const _LogActivityButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton.icon(
+        icon: const Icon(Icons.add_task_outlined),
+        label: const Text(
+          'Log manual activity',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        onPressed: () async {
+          final activity = await showModalBottomSheet<Activity>(
+            context: context,
+            isScrollControlled: true,
+            builder: (sheetContext) => Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: const _ActivityLogSheet(),
+            ),
+          );
+          if (activity == null) return;
+          if (!context.mounted) return;
+          await context.read<ActivityProvider>().add(activity);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text('${activity.name} saved to activity history')),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ActivityLogSheet extends StatefulWidget {
+  const _ActivityLogSheet();
+
+  @override
+  State<_ActivityLogSheet> createState() => _ActivityLogSheetState();
+}
+
+class _ActivityLogSheetState extends State<_ActivityLogSheet> {
+  final _activities = PredefinedActivities.getAllActivities();
+  final _durationCtrl = TextEditingController(text: '30');
+  late Activity _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = _activities.firstWhere((a) => a.name == 'Cycling');
+  }
+
+  @override
+  void dispose() {
+    _durationCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<UserProvider>().user!;
+    final minutes = int.tryParse(_durationCtrl.text) ?? 0;
+    final estimate = minutes <= 0
+        ? 0.0
+        : Activity.calculateCaloriesBurned(
+            _selected.metValue,
+            user.weight,
+            minutes,
+          );
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontal = constraints.maxWidth > 560
+              ? (constraints.maxWidth - 520) / 2
+              : 20.0;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Log manual activity',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'MET estimate uses your saved ${user.weight.toStringAsFixed(0)} kg profile weight.',
+                  style: TextStyle(color: Theme.of(context).hintColor),
+                ),
+                const SizedBox(height: 18),
+                DropdownButtonFormField<Activity>(
+                  value: _selected,
+                  decoration: const InputDecoration(
+                    labelText: 'Activity',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _activities
+                      .map(
+                        (activity) => DropdownMenuItem(
+                          value: activity,
+                          child: Row(
+                            children: [
+                              Icon(_activityIconFor(activity), size: 20),
+                              const SizedBox(width: 8),
+                              Text(activity.name),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _selected = value);
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _durationCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Duration (minutes)',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceVariant,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    minutes <= 0
+                        ? 'Enter a duration to preview the estimate'
+                        : 'Estimated burn: ${estimate.toStringAsFixed(0)} kcal · MET ${_selected.metValue}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  icon: const Icon(Icons.save_outlined),
+                  label: const Text('Save activity'),
+                  onPressed: minutes <= 0
+                      ? null
+                      : () {
+                          final activity = Activity.create(
+                            name: _selected.name,
+                            metValue: _selected.metValue,
+                            type: _selected.type,
+                            icon: _selected.icon,
+                            date: DateTime.now(),
+                            duration: minutes,
+                            userWeight: user.weight,
+                            notes: 'Manual MET entry',
+                          );
+                          Navigator.of(context).pop(activity);
+                        },
+                ),
+              ],
+            ),
+          );
         },
       ),
     );
@@ -809,7 +1162,7 @@ class _LiveMapCardState extends State<_LiveMapCard> {
 
   @override
   Widget build(BuildContext context) {
-  final p = context.watch<ActivityProvider>();
+    final p = context.watch<ActivityProvider>();
     final positions = p.path;
     // Prefer last recorded path point; otherwise fall back to live current position
     latlng.LatLng? center;
@@ -848,51 +1201,55 @@ class _LiveMapCardState extends State<_LiveMapCard> {
               )
             else
               FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: center ?? const latlng.LatLng(20.5937, 78.9629),
-                initialZoom: center == null ? 3.5 : 15,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.calories_burnt_estimator',
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter:
+                      center ?? const latlng.LatLng(20.5937, 78.9629),
+                  initialZoom: center == null ? 3.5 : 15,
                 ),
-                if (positions.length >= 2)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: positions
-                            .map((e) => latlng.LatLng(e.latitude, e.longitude))
-                            .toList(),
-                        color: Theme.of(context).colorScheme.primary,
-                        strokeWidth: 4,
-                      ),
-                    ],
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName:
+                        'com.example.calories_burnt_estimator',
                   ),
-                if (center != null)
-                  MarkerLayer(markers: [
-                    // Blue dot for current location
-                    Marker(
-                      point: center,
-                      width: 18,
-                      height: 18,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.blueAccent,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.blueAccent.withOpacity(0.4),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ],
+                  if (positions.length >= 2)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: positions
+                              .map(
+                                  (e) => latlng.LatLng(e.latitude, e.longitude))
+                              .toList(),
+                          color: Theme.of(context).colorScheme.primary,
+                          strokeWidth: 4,
                         ),
-                      ),
-                    )
-                  ]),
-              ],
+                      ],
+                    ),
+                  if (center != null)
+                    MarkerLayer(markers: [
+                      // Blue dot for current location
+                      Marker(
+                        point: center,
+                        width: 18,
+                        height: 18,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.blueAccent,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.blueAccent.withOpacity(0.4),
+                                blurRadius: 8,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    ]),
+                ],
               ),
             if (positions.isNotEmpty)
               Positioned(

@@ -81,7 +81,15 @@ class ActivityRecorderService {
     // Request permissions: activity recognition and location (for speed/accuracy perks)
     await _ensurePermissions();
 
-    // Prime with last known/current location so UI can center immediately
+    // Prime with last known/current location so UI can center immediately.
+    // Each session starts from a clean sensor baseline and route; persisted
+    // history is restored by the provider only until a new session begins.
+    _baselineSteps = 0;
+    _todaySteps = 0;
+    _prevTodaySteps = 0;
+    _lastStepTime = null;
+    _paused = false;
+    _path.clear();
     await _primeCurrentLocation();
     _warmupDone = false;
     _warmupBuffer.clear();

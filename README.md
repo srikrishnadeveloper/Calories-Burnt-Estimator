@@ -1,97 +1,52 @@
 # Calories Burnt Estimator
 
-A Flutter app to accurately estimate calories burned with a clean, scalable architecture. It’s designed to be personalized, offline-first, and easy to use—no costly wearables required.
+An offline-first Flutter health tracker that combines live movement tracking with personalized MET-based calorie estimates. It is designed for simple daily use without costly wearables or an account.
 
 ## Overview
 
-The app addresses gaps in many existing calculators by combining personalized user inputs (age, gender, height, weight) with activity details (type, duration, intensity) to compute calories using scientifically validated methods, including MET values. It works fully offline and is accessible to beginners and fitness enthusiasts alike.
-
-### Why it’s different
-- Accurate, personalized estimates using MET + profile parameters
-- Works without wearables or internet connectivity
-- Simple, intuitive UI suitable for all users
-- Local activity history and progress visualization
-- Extensible design for future AI-based insights and real-time detection
+The app combines profile inputs (age, gender, height, weight, activity level and goal) with either live walk tracking or manually logged activities. It calculates BMR, TDEE, BMI and calorie burn locally, then keeps the activity history on the device.
 
 ## Features
 
-- **Activity Tracking**: Log and track various workout activities
-- **Calorie Calculation**: Estimate calories burnt based on activity type, duration, and user metrics
-- **MET Support**: Uses MET values for activity-based calculations when available
-- **User Profiles**: Personalized calorie estimates based on age, weight, height, and activity level
-- **Progress Tracking**: View daily, weekly, and monthly calorie burn statistics
-- **Notifications**: Reminders for workouts and calorie goal check-ins
-- **Data Persistence**: Local storage using SQLite and SharedPreferences
-- **Beautiful UI**: Modern Material Design with fitness-inspired color scheme
+- **Live activity tracking**: countdown start, elapsed time, step count, pace, calories and live map path
+- **Automatic session saving**: stopping a live walk stores it in activity history with step-count evidence
+- **Manual MET logger**: log walking, running, cycling, yoga or hiking with duration and a personalized calorie preview
+- **Health metrics**: dashboard shows BMR, TDEE, BMI category, daily calorie goal, today and seven-day burn totals
+- **Weekly activity trend**: compact seven-day bar chart summarizes local calorie history
+- **Daily step goal**: editable goal with visible progress while tracking
+- **Offline-first history**: profile, activities, daily goal and GPS path points persist locally with SharedPreferences
+- **Responsive web review layout**: phone-first UI constrained to readable widths on desktop web builds
 
-## Project Structure
+## Project structure
 
 ```
 lib/
-├── models/           # Data models
-│   ├── activity.dart # Activity and ActivityType models
-│   └── user.dart     # User, Gender, ActivityLevel, and Goal models
-├── providers/        # State management using Provider
-│   ├── activity_provider.dart    # Manages workout activities
-│   ├── user_provider.dart        # Manages user data and calculations
-│   └── notification_provider.dart # Manages app notifications
-├── screens/          # App screens
-│   └── home_screen.dart          # Main home screen
-├── services/         # Business logic and external services
-├── widgets/          # Reusable UI components
-├── utils/            # Utility classes and helpers
-│   ├── app_colors.dart           # App color palette
-│   └── app_theme.dart            # Theme configuration
-└── main.dart         # App entry point
-
-assets/
-├── images/           # App images and icons
-├── data/             # Static data files
-└── fonts/            # Custom fonts (Poppins)
+├── models/
+│   ├── activity.dart       # Activity model, MET calculation and predefined activities
+│   ├── path_point.dart     # Serializable GPS path point
+│   └── user.dart           # User profile and BMR/TDEE/BMI calculations
+├── providers/
+│   ├── activity_provider.dart  # Activities, goals, tracking state and persistence
+│   └── user_provider.dart      # Profile persistence
+├── screens/
+│   └── home_screen.dart        # Profile setup, dashboard, settings and map UI
+├── services/
+│   ├── activity_recorder_service.dart  # Pedometer/GPS/IMU recording plus explicit demo mode
+│   └── local_storage_service.dart      # SharedPreferences persistence
+└── utils/
+    └── app_theme.dart            # Material theme
 ```
 
 ## Dependencies
 
-### Core Dependencies
-- **provider**: State management
-- **sqflite**: Local database
-- **path**: File path utilities
-- **shared_preferences**: Local storage
-- **fl_chart**: Charts and graphs
-- **flutter_local_notifications**: Local notifications
-- **timezone**: Timezone handling
-- **intl**: Internationalization
-- **uuid**: Unique ID generation
+Core dependencies are limited to the packages the app uses: Provider, SharedPreferences, Geolocator, Pedometer, Permission Handler, Sensors Plus, Flutter Map, latlong2, Connectivity Plus and Google Fonts.
 
-### Development Dependencies
-- **flutter_test**: Testing framework
-- **flutter_lints**: Code linting
+## Getting started
 
-## Getting Started
-
-### Prerequisites
-- Flutter SDK (>=3.0.0)
-- Dart SDK (>=3.0.0)
-- Android Studio / VS Code
-- Android SDK / Xcode (for mobile development)
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd calories_burnt_estimator
-   ```
-
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Run the app**
-   ```bash
-   flutter run
-   ```
+```bash
+flutter pub get
+flutter run
+```
 
 ### Demo web build
 
@@ -101,117 +56,50 @@ For screenshots, design review, or portfolio walkthroughs, build the explicit de
 flutter build web --dart-define=CALORIES_DEMO=true
 ```
 
-Demo mode simulates a short walking session after the user creates a profile and starts tracking, so web captures can show changing steps, calories, pace, and the live map path without device motion sensors. Leave `CALORIES_DEMO` unset for normal tracking.
+Demo mode seeds four clearly marked prior-week baseline activities on first launch, then simulates a short walking session after the user creates a profile and starts tracking, so web captures can show the weekly trend, changing steps, calories, pace, and the live map path without device motion sensors. Stopping that demo session exercises the same save-to-history path as a real walk. Leave `CALORIES_DEMO` unset for normal tracking.
 
-## Architecture Overview
+## Calculation methods
 
-### State Management
-The app uses the **Provider pattern** for state management with three main providers:
+### BMR/TDEE
 
-1. **ActivityProvider**: Manages workout activities, calorie calculations, and activity history
-2. **UserProvider**: Handles user data, BMR/TDEE calculations, and user preferences
-3. **NotificationProvider**: Manages local notifications and reminders
+The **Mifflin-St Jeor equation** is used for BMR:
 
-### Data Models
+- Men: `BMR = (10 × weight) + (6.25 × height) - (5 × age) + 5`
+- Women: `BMR = (10 × weight) + (6.25 × height) - (5 × age) - 161`
 
-#### Activity Model
-- Represents individual workout sessions
-- Includes activity type, duration, calories burnt, and metadata
-- Supports JSON serialization for data persistence
+TDEE is calculated by multiplying BMR with the selected activity-level multiplier. The daily target then applies the selected weight goal adjustment.
 
-#### User Model
-- Stores user profile information
-- Includes age, gender, weight, height, activity level, and fitness goals
-- Provides methods for BMR and TDEE calculations
+### Activity-based MET estimation
 
-### Theme System
-- **Custom Color Palette**: Fitness-inspired colors with primary green, energetic orange, and accent blue
-- **Material Design 3**: Modern design system with rounded corners and elevation
-- **Dark Mode Support**: Complete dark theme implementation
-- **Typography**: Poppins font family for clean, modern appearance
+For manually logged activities:
 
-## Key Features Implementation
+`Calories ≈ MET × weight(kg) × duration(hours)`
 
-### Calorie Calculation
-The app supports two complementary approaches:
+Live walking uses a lightweight steps-and-body-weight estimate while tracking. When the session stops, the measured live calorie estimate is stored with the activity; duration and MET metadata remain visible for transparency.
 
-1) Basal/Total Energy Expenditure
+### Supported activity entries
 
-The **Mifflin-St Jeor Equation** is used for BMR calculation:
-- **Men**: BMR = (10 × weight) + (6.25 × height) - (5 × age) + 5
-- **Women**: BMR = (10 × weight) + (6.25 × height) - (5 × age) - 161
+The current predefined manual logger supports walking, running, cycling, yoga and hiking. Live tracking currently saves a tracked walk. The model is extensible for additional activities.
 
-TDEE is calculated by multiplying BMR with activity level multipliers.
+## Data and privacy
 
-2) Activity-based (MET) Estimation
+The app has no backend account system. Profile data, activities, daily goals and stored path points remain in device-local storage. The map tiles require internet access, but profile creation, tracking state, calorie calculations and activity history are local. Clearing browser/app storage removes the data.
 
-For activities with known MET values, calories are estimated using:
+## Testing
 
-Calories ≈ MET × weight(kg) × duration(hours)
+```bash
+flutter test
+```
 
-This provides activity-specific accuracy and complements sensor-based estimates for steps/pace.
+The regression suite covers first-run profile rendering and verifies that manual MET activities persist locally and roll into daily/weekly totals.
 
-### Activity Types
-Supported activities include:
-- Running, Walking, Cycling, Swimming
-- Gym workouts, Yoga, Dancing
-- Sports: Basketball, Soccer, Tennis
-- Outdoor: Hiking
-- Custom activities
+## Future enhancements
 
-### Notifications
-- **Workout Reminders**: Scheduled weekly reminders
-- **Calorie Goal Check-ins**: Daily progress reminders
-- **Achievement Notifications**: Milestone celebrations
+- [ ] Weekly/monthly charts and richer analytics
+- [ ] Additional sensor-based activity types
+- [ ] Workout plans and routines
+- [ ] Optional wearable integrations
+- [ ] Optional cloud sync with explicit user consent
+- [ ] On-device real-time activity detection and classification
 
-## Development Guidelines
-
-### Code Style
-- Follow Flutter/Dart conventions
-- Use meaningful variable and function names
-- Add comprehensive comments for complex logic
-- Implement proper error handling
-
-### File Organization
-- Keep related functionality together
-- Use consistent naming conventions
-- Separate concerns (UI, business logic, data)
-
-### Testing
-- Write unit tests for providers and models
-- Test UI components with widget tests
-- Ensure proper error handling
-
-## Future Enhancements
-
-- [ ] Add more activity types and calorie calculations
-- [ ] Implement social features (sharing, challenges)
-- [ ] Add workout plans and routines
-- [ ] Integrate with fitness trackers and wearables
-- [ ] Add nutrition tracking
-- [ ] Implement cloud sync
-- [ ] Add more detailed analytics and charts
-- [ ] AI-based prediction models for personalized recommendations
-- [ ] On-device, real-time activity detection and classification
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For support and questions, please open an issue on the repository or contact the development team.
-
-
----
-
-Looking for a deep dive and demo guide? See the PRESENTATION.md in this repo.
-
+See `PRESENTATION.md` for the original presentation/deep-dive material.

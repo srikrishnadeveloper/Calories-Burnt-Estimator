@@ -1,9 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:calories_burnt_estimator/main.dart';
+import 'package:calories_burnt_estimator/models/activity.dart';
+import 'package:calories_burnt_estimator/providers/activity_provider.dart';
+import 'package:calories_burnt_estimator/services/local_storage_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('profile setup renders for a new user', (WidgetTester tester) async {
+  testWidgets('profile setup renders for a new user',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
 
     expect(find.text('Welcome'), findsOneWidget);
@@ -12,5 +17,30 @@ void main() {
     expect(find.text('Age'), findsOneWidget);
     expect(find.text('Weight (kg)'), findsOneWidget);
     expect(find.text('Height (cm)'), findsOneWidget);
+  });
+
+  test('manual MET activities persist and roll into daily and weekly totals',
+      () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final provider = ActivityProvider();
+    final activity = Activity.create(
+      name: 'Cycling',
+      metValue: 6.0,
+      type: ActivityType.cardio,
+      icon: '🚴‍♂️',
+      date: DateTime.now(),
+      duration: 30,
+      userWeight: 70,
+      notes: 'Manual MET entry',
+    );
+
+    await provider.add(activity);
+
+    final stored = await LocalStorageService().loadActivities();
+    expect(stored.single.name, 'Cycling');
+    expect(stored.single.notes, 'Manual MET entry');
+    expect(provider.totalCaloriesToday, closeTo(210, 0.01));
+    expect(provider.totalCaloriesWeek, closeTo(210, 0.01));
   });
 }
