@@ -59,23 +59,6 @@ class _ProfileSetupState extends State<_ProfileSetup> {
   Goal _goal = Goal.maintainWeight;
   bool _saving = false;
 
-  InputDecoration _dec(String label, {IconData? icon}) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: icon == null ? null : Icon(icon),
-      filled: true,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder:
-          OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
-      ),
-    );
-  }
-
   @override
   void initState() {
     super.initState();
@@ -100,18 +83,181 @@ class _ProfileSetupState extends State<_ProfileSetup> {
     super.dispose();
   }
 
+  InputDecoration _dec(String label, {IconData? icon}) {
+    final compactLandscape = MediaQuery.sizeOf(context).height < 520 &&
+        MediaQuery.sizeOf(context).width >= 620;
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: icon == null ? null : Icon(icon),
+      filled: true,
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(
+          horizontal: 14, vertical: compactLandscape ? 10 : 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder:
+          OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+      ),
+    );
+  }
+
+  Widget _buildNameField() {
+    return TextFormField(
+      controller: _nameCtrl,
+      textInputAction: TextInputAction.next,
+      decoration: _dec('Name', icon: Icons.person_outline),
+      validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+    );
+  }
+
+  Widget _buildAgeGenderRow(bool compactLandscape) {
+    return Row(children: [
+      Expanded(
+        child: TextFormField(
+          controller: _ageCtrl,
+          decoration: _dec('Age', icon: Icons.cake_outlined),
+          textInputAction: TextInputAction.next,
+          keyboardType: TextInputType.number,
+          validator: (v) => (int.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+        ),
+      ),
+      SizedBox(width: compactLandscape ? 10 : 16),
+      Expanded(
+        child: DropdownButtonFormField<Gender>(
+          isExpanded: true,
+          value: _gender,
+          decoration: _dec('Gender', icon: Icons.wc_outlined),
+          items: Gender.values
+              .map((g) => DropdownMenuItem(
+                    value: g,
+                    child: Text(g.displayName),
+                  ))
+              .toList(),
+          onChanged: (v) => setState(() => _gender = v ?? _gender),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _buildWeightHeightRow(bool compactLandscape) {
+    return Row(children: [
+      Expanded(
+        child: TextFormField(
+          controller: _weightCtrl,
+          decoration: _dec('Weight (kg)', icon: Icons.monitor_weight_outlined),
+          textInputAction: TextInputAction.next,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (v) =>
+              (double.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+        ),
+      ),
+      SizedBox(width: compactLandscape ? 10 : 16),
+      Expanded(
+        child: TextFormField(
+          controller: _heightCtrl,
+          decoration: _dec('Height (cm)', icon: Icons.height_outlined),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (v) =>
+              (double.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+        ),
+      ),
+    ]);
+  }
+
+  Widget _buildActivityField() {
+    return DropdownButtonFormField<ActivityLevel>(
+      isExpanded: true,
+      value: _level,
+      decoration: _dec('Activity level', icon: Icons.fitness_center_outlined),
+      items: ActivityLevel.values
+          .map((l) => DropdownMenuItem(
+                value: l,
+                child: Text(l.displayName),
+              ))
+          .toList(),
+      onChanged: (v) => setState(() => _level = v ?? _level),
+    );
+  }
+
+  Widget _buildGoalField() {
+    return DropdownButtonFormField<Goal>(
+      isExpanded: true,
+      value: _goal,
+      decoration: _dec('Goal', icon: Icons.flag_outlined),
+      items: Goal.values
+          .map((g) => DropdownMenuItem(
+                value: g,
+                child: Text(g.displayName),
+              ))
+          .toList(),
+      onChanged: (v) => setState(() => _goal = v ?? _goal),
+    );
+  }
+
+  Widget _buildSaveButton(bool compactLandscape) {
+    return SizedBox(
+      height: compactLandscape ? 44 : 52,
+      child: FilledButton.icon(
+        icon: _saving
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white))
+            : const Icon(Icons.save_outlined),
+        label: Text(_saving ? 'Saving…' : 'Save Profile'),
+        onPressed: _saving
+            ? null
+            : () async {
+                if (_formKey.currentState?.validate() != true) return;
+                setState(() => _saving = true);
+                final user = User.create(
+                  name: _nameCtrl.text.trim(),
+                  age: int.parse(_ageCtrl.text),
+                  gender: _gender,
+                  weight: double.parse(_weightCtrl.text),
+                  height: double.parse(_heightCtrl.text),
+                  activityLevel: _level,
+                  goal: _goal,
+                );
+                await context.read<UserProvider>().setUser(user);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Profile saved')),
+                );
+                setState(() => _saving = false);
+                if (widget.isEditing) Navigator.of(context).pop();
+              },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = widget.isEditing ? 'Edit Profile' : 'Create Your Profile';
+    final compactLandscape = MediaQuery.sizeOf(context).height < 520 &&
+        MediaQuery.sizeOf(context).width >= 620;
+    final gap = compactLandscape ? 10.0 : 16.0;
+    final nameField = _buildNameField();
+    final ageGenderRow = _buildAgeGenderRow(compactLandscape);
+    final weightHeightRow = _buildWeightHeightRow(compactLandscape);
+    final activityField = _buildActivityField();
+    final goalField = _buildGoalField();
+    final saveButton = _buildSaveButton(compactLandscape);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compactLandscape ? 8 : 16),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
+          constraints: BoxConstraints(maxWidth: compactLandscape ? 680 : 620),
           child: Card(
             elevation: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: EdgeInsets.symmetric(
+                  horizontal: compactLandscape ? 14 : 16,
+                  vertical: compactLandscape ? 10 : 20),
               child: Form(
                 key: _formKey,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -120,145 +266,49 @@ class _ProfileSetupState extends State<_ProfileSetup> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                          fontSize: compactLandscape ? 19 : 22,
+                          fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _nameCtrl,
-                      textInputAction: TextInputAction.next,
-                      decoration: _dec('Name', icon: Icons.person_outline),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter a name'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _ageCtrl,
-                          decoration: _dec('Age', icon: Icons.cake_outlined),
-                          textInputAction: TextInputAction.next,
-                          keyboardType: TextInputType.number,
-                          validator: (v) => (int.tryParse(v ?? '') ?? 0) > 0
-                              ? null
-                              : 'Invalid',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: DropdownButtonFormField<Gender>(
-                          isExpanded: true,
-                          value: _gender,
-                          decoration: _dec('Gender', icon: Icons.wc_outlined),
-                          items: Gender.values
-                              .map((g) => DropdownMenuItem(
-                                    value: g,
-                                    child: Text(g.displayName),
-                                  ))
-                              .toList(),
-                          onChanged: (v) =>
-                              setState(() => _gender = v ?? _gender),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _weightCtrl,
-                          decoration: _dec('Weight (kg)',
-                              icon: Icons.monitor_weight_outlined),
-                          textInputAction: TextInputAction.next,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
-                              ? null
-                              : 'Invalid',
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _heightCtrl,
-                          decoration:
-                              _dec('Height (cm)', icon: Icons.height_outlined),
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0
-                              ? null
-                              : 'Invalid',
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<ActivityLevel>(
-                      isExpanded: true,
-                      value: _level,
-                      decoration: _dec('Activity level',
-                          icon: Icons.fitness_center_outlined),
-                      items: ActivityLevel.values
-                          .map((l) => DropdownMenuItem(
-                                value: l,
-                                child: Text(l.displayName),
-                              ))
-                          .toList(),
-                      onChanged: (v) => setState(() => _level = v ?? _level),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<Goal>(
-                      isExpanded: true,
-                      value: _goal,
-                      decoration: _dec('Goal', icon: Icons.flag_outlined),
-                      items: Goal.values
-                          .map((g) => DropdownMenuItem(
-                                value: g,
-                                child: Text(g.displayName),
-                              ))
-                          .toList(),
-                      onChanged: (v) => setState(() => _goal = v ?? _goal),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.save_outlined),
-                        label: Text(_saving ? 'Saving…' : 'Save Profile'),
-                        onPressed: _saving
-                            ? null
-                            : () async {
-                                if (_formKey.currentState?.validate() != true)
-                                  return;
-                                setState(() => _saving = true);
-                                final user = User.create(
-                                  name: _nameCtrl.text.trim(),
-                                  age: int.parse(_ageCtrl.text),
-                                  gender: _gender,
-                                  weight: double.parse(_weightCtrl.text),
-                                  height: double.parse(_heightCtrl.text),
-                                  activityLevel: _level,
-                                  goal: _goal,
-                                );
-                                await context
-                                    .read<UserProvider>()
-                                    .setUser(user);
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text('Profile saved')),
-                                );
-                                setState(() => _saving = false);
-                                if (widget.isEditing)
-                                  Navigator.of(context).pop();
-                              },
-                      ),
-                    ),
+                    SizedBox(height: compactLandscape ? 10 : 20),
+                    if (compactLandscape)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(children: [
+                              nameField,
+                              SizedBox(height: gap),
+                              ageGenderRow,
+                              SizedBox(height: gap),
+                              weightHeightRow,
+                            ]),
+                          ),
+                          SizedBox(width: gap + 4),
+                          Expanded(
+                            child: Column(children: [
+                              activityField,
+                              SizedBox(height: gap),
+                              goalField,
+                              SizedBox(height: gap + 2),
+                              saveButton,
+                            ]),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      nameField,
+                      SizedBox(height: gap),
+                      ageGenderRow,
+                      SizedBox(height: gap),
+                      weightHeightRow,
+                      SizedBox(height: gap),
+                      activityField,
+                      SizedBox(height: gap),
+                      goalField,
+                      const SizedBox(height: 24),
+                      saveButton,
+                    ],
                   ],
                 ),
               ),
