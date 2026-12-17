@@ -17,6 +17,10 @@ void main() {
     expect(find.text('Age'), findsOneWidget);
     expect(find.text('Weight (kg)'), findsOneWidget);
     expect(find.text('Height (cm)'), findsOneWidget);
+    expect(find.textContaining('Your body is the sensor'), findsOneWidget);
+    expect(find.text('offline profile'), findsOneWidget);
+    expect(find.text('MET estimates'), findsOneWidget);
+    expect(find.text('GPS path'), findsOneWidget);
   });
 
   test('manual MET activities persist and roll into daily and weekly totals',

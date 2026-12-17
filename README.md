@@ -2,6 +2,8 @@
 
 An offline-first Flutter health tracker that combines live movement tracking with personalized MET-based calorie estimates. It is designed for simple daily use without costly wearables or an account.
 
+The current interface uses a paper training-log and sports-telemetry design system: warm ivory ledgers, pine-green proof panels, lime pulse tape, ember calorie accents and cyan GPS evidence.
+
 ## Overview
 
 The app combines profile inputs (age, gender, height, weight, activity level and goal) with either live walk tracking or manually logged activities. It calculates BMR, TDEE, BMI and calorie burn locally, then keeps the activity history on the device.
@@ -15,7 +17,7 @@ The app combines profile inputs (age, gender, height, weight, activity level and
 - **Weekly activity trend**: compact seven-day bar chart summarizes local calorie history
 - **Daily step goal**: editable goal with visible progress while tracking
 - **Offline-first history**: profile, activities, daily goal and GPS path points persist locally with SharedPreferences
-- **Responsive web review layout**: phone-first UI constrained to readable widths on desktop web builds
+- **Responsive training-log layout**: profile setup, dashboard, live controls, map evidence, history and settings adapt across phone, desktop and short landscape review windows
 
 ## Project structure
 
@@ -91,7 +93,7 @@ The app has no backend account system. Profile data, activities, daily goals and
 flutter test
 ```
 
-The regression suite covers first-run profile rendering and verifies that manual MET activities persist locally and roll into daily/weekly totals.
+The regression suite covers first-run training-log rendering, the profile proof markers, and verifies that manual MET activities persist locally and roll into daily/weekly totals.
 
 ## Future enhancements
 

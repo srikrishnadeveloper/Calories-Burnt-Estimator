@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as latlng;
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/activity.dart';
 import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../providers/activity_provider.dart';
 import '../services/local_storage_service.dart';
+import '../utils/health_theme.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -19,8 +21,16 @@ class HomeScreen extends StatelessWidget {
     final userProv = context.watch<UserProvider>();
     return Scaffold(
       appBar: AppBar(
-        title:
-            Text(userProv.hasUser ? 'Hi, ${userProv.user!.name}' : 'Welcome'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            healthEyebrow('Local health telemetry'),
+            Text(
+              userProv.hasUser ? userProv.user!.name : 'Welcome',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Settings',
@@ -234,11 +244,68 @@ class _ProfileSetupState extends State<_ProfileSetup> {
     );
   }
 
+  Widget _buildProfileHero(bool compactHeight, bool wide) {
+    return healthPanel(
+      padding: EdgeInsets.all(compactHeight ? 14 : 22),
+      color: HealthColors.pine,
+      borderColor: HealthColors.pine,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          healthEyebrow('device-local training log', HealthColors.pulse),
+          SizedBox(height: compactHeight ? 8 : 14),
+          Text(
+            compactHeight
+                ? 'Your body is the sensor. This device is the logbook.'
+                : 'Your body is the sensor.\nThis device is the logbook.',
+            style: TextStyle(
+              color: HealthColors.panel,
+              fontSize: compactHeight ? 20 : (wide ? 38 : 31),
+              fontWeight: FontWeight.w900,
+              letterSpacing: wide ? -1.4 : -0.9,
+              height: 0.98,
+            ),
+          ),
+          if (!compactHeight) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'Profile metrics turn step goals, GPS movement and manual workouts into a local training ledger — no account, cloud sync or backend required.',
+              style: TextStyle(
+                color: Color(0xFFDDE8D8),
+                fontSize: 14,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          SizedBox(height: compactHeight ? 8 : 16),
+          PulseTape(
+            height: compactHeight ? 38 : 78,
+            color: HealthColors.pulse,
+            opacity: compactHeight ? 0.26 : 0.34,
+          ),
+          SizedBox(height: compactHeight ? 6 : 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              healthProofChip('offline profile', HealthColors.pulse),
+              healthProofChip('MET estimates', HealthColors.ember),
+              healthProofChip('GPS path', HealthColors.cyan),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = widget.isEditing ? 'Edit Profile' : 'Create Your Profile';
-    final compactLandscape = MediaQuery.sizeOf(context).height < 520 &&
-        MediaQuery.sizeOf(context).width >= 620;
+    final size = MediaQuery.sizeOf(context);
+    final compactLandscape = size.height < 520 && size.width >= 620;
+    final wide = size.width >= 900 && !compactLandscape;
     final gap = compactLandscape ? 10.0 : 16.0;
     final nameField = _buildNameField();
     final ageGenderRow = _buildAgeGenderRow(compactLandscape);
@@ -246,74 +313,104 @@ class _ProfileSetupState extends State<_ProfileSetup> {
     final activityField = _buildActivityField();
     final goalField = _buildGoalField();
     final saveButton = _buildSaveButton(compactLandscape);
+    final hero = _buildProfileHero(compactLandscape, wide);
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(compactLandscape ? 8 : 16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: compactLandscape ? 680 : 620),
-          child: Card(
-            elevation: 1,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                  horizontal: compactLandscape ? 14 : 16,
-                  vertical: compactLandscape ? 10 : 20),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                          fontSize: compactLandscape ? 19 : 22,
-                          fontWeight: FontWeight.w700),
-                    ),
-                    SizedBox(height: compactLandscape ? 10 : 20),
-                    if (compactLandscape)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(children: [
-                              nameField,
-                              SizedBox(height: gap),
-                              ageGenderRow,
-                              SizedBox(height: gap),
-                              weightHeightRow,
-                            ]),
-                          ),
-                          SizedBox(width: gap + 4),
-                          Expanded(
-                            child: Column(children: [
-                              activityField,
-                              SizedBox(height: gap),
-                              goalField,
-                              SizedBox(height: gap + 2),
-                              saveButton,
-                            ]),
-                          ),
-                        ],
-                      )
-                    else ...[
+    final formPanel = healthPanel(
+      padding: EdgeInsets.symmetric(
+        horizontal: compactLandscape ? 14 : 18,
+        vertical: compactLandscape ? 10 : 20,
+      ),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            healthEyebrow(widget.isEditing ? 'profile recalibration' : 'baseline capture'),
+            const SizedBox(height: 7),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: compactLandscape ? 19 : 23,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
+            SizedBox(height: compactLandscape ? 10 : 18),
+            if (compactLandscape)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(children: [
                       nameField,
                       SizedBox(height: gap),
                       ageGenderRow,
                       SizedBox(height: gap),
                       weightHeightRow,
-                      SizedBox(height: gap),
+                    ]),
+                  ),
+                  SizedBox(width: gap + 4),
+                  Expanded(
+                    child: Column(children: [
                       activityField,
                       SizedBox(height: gap),
                       goalField,
-                      const SizedBox(height: 24),
+                      SizedBox(height: gap + 2),
                       saveButton,
-                    ],
+                    ]),
+                  ),
+                ],
+              )
+            else ...[
+              nameField,
+              SizedBox(height: gap),
+              ageGenderRow,
+              SizedBox(height: gap),
+              weightHeightRow,
+              SizedBox(height: gap),
+              activityField,
+              SizedBox(height: gap),
+              goalField,
+              const SizedBox(height: 22),
+              saveButton,
+            ],
+          ],
+        ),
+      ),
+    );
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(compactLandscape ? 8 : 18),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: compactLandscape ? 1080 : 1040),
+          child: compactLandscape
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 276, child: hero),
+                    const SizedBox(width: 12),
+                    Expanded(child: formPanel),
                   ],
-                ),
-              ),
-            ),
-          ),
+                )
+              : wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: hero),
+                        const SizedBox(width: 18),
+                        Expanded(flex: 7, child: formPanel),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        hero,
+                        const SizedBox(height: 16),
+                        formPanel,
+                      ],
+                    ),
         ),
       ),
     );
@@ -346,6 +443,44 @@ class _Dashboard extends StatelessWidget {
     final user = context.watch<UserProvider>().user!;
     final activityProv = context.watch<ActivityProvider>();
     final activities = activityProv.activities;
+    final dashboardGrid = LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 740;
+        final liveColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            healthPanel(
+              padding: const EdgeInsets.all(16),
+              child: const _LiveStatsRow(),
+            ),
+            const SizedBox(height: 12),
+            _TrackingControlButton(),
+            const SizedBox(height: 8),
+            const _LogActivityButton(),
+            const SizedBox(height: 8),
+            const _ElapsedTimerBlock(),
+          ],
+        );
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(child: _WeeklyActivityCard()),
+              const SizedBox(width: 12),
+              Expanded(child: liveColumn),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _WeeklyActivityCard(),
+            const SizedBox(height: 12),
+            liveColumn,
+          ],
+        );
+      },
+    );
     return RefreshIndicator(
       onRefresh: () async {
         await context.read<ActivityProvider>().init();
@@ -360,55 +495,99 @@ class _Dashboard extends StatelessWidget {
                 children: [
                   _SummaryCard(user: user),
                   const SizedBox(height: 12),
-                  const _WeeklyActivityCard(),
+                  dashboardGrid,
                   const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: const _LiveStatsRow(),
-                    ),
+                  healthPanel(
+                    padding: const EdgeInsets.all(6),
+                    child: const _LiveMapCard(),
                   ),
-                  const SizedBox(height: 12),
-                  _TrackingControlButton(),
-                  const SizedBox(height: 8),
-                  const _LogActivityButton(),
-                  const SizedBox(height: 8),
-                  const _ElapsedTimerBlock(),
-                  const SizedBox(height: 12),
-                  const _LiveMapCard(),
                   const SizedBox(height: 16),
-                  Text('Activities',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  healthEyebrow('activity evidence'),
+                  const SizedBox(height: 5),
+                  const Text('Activities',
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 8),
                   if (activities.isEmpty)
                     const Text('No activities yet.')
                   else
                     ...activities.reversed
-                        .map((a) => Card(
-                              child: ListTile(
-                                leading: Icon(
-                                  _activityIconFor(a),
-                                  color: Theme.of(context).colorScheme.primary,
-                                  size: 28,
-                                ),
-                                title: Text(a.name),
-                                subtitle: Text(
-                                    '${a.duration} min • MET ${a.metValue}${a.notes == null ? '' : '\n${a.notes}'}'),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                        '${a.caloriesBurnt.toStringAsFixed(0)} cal',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w600)),
-                                    Text(
-                                        '${a.date.month}/${a.date.day}/${a.date.year}'),
-                                  ],
-                                ),
+                        .map((a) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: GestureDetector(
                                 onLongPress: () => context
                                     .read<ActivityProvider>()
                                     .remove(a.id),
+                                child: healthPanel(
+                                  padding: const EdgeInsets.all(13),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 42,
+                                        height: 42,
+                                        decoration: BoxDecoration(
+                                          color: HealthColors.track.withOpacity(0.10),
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: HealthColors.track.withOpacity(0.18),
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          _activityIconFor(a),
+                                          color: HealthColors.track,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              a.name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              '${a.duration} min • MET ${a.metValue}${a.notes == null ? '' : '\n${a.notes}'}',
+                                              style: const TextStyle(
+                                                color: HealthColors.muted,
+                                                fontSize: 12.5,
+                                                height: 1.3,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            '${a.caloriesBurnt.toStringAsFixed(0)} cal',
+                                            style: GoogleFonts.ibmPlexMono(
+                                              color: HealthColors.ember,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${a.date.month}/${a.date.day}/${a.date.year}',
+                                            style: const TextStyle(
+                                              color: HealthColors.muted,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ))
                         .toList(),
@@ -436,33 +615,110 @@ class _SummaryCard extends StatelessWidget {
     final bmr = user.calculateBMR();
     final tdee = user.calculateTDEE();
     final bmi = user.calculateBMI();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Today overview',
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 12, runSpacing: 8, children: [
-              _chip('Daily goal', '${goal.toStringAsFixed(0)} cal'),
-              _chip('Today', '${today.toStringAsFixed(0)} cal'),
-              _chip('7 days', '${week.toStringAsFixed(0)} cal'),
-              _chip('BMR', bmr.toStringAsFixed(0)),
-              _chip('TDEE', tdee.toStringAsFixed(0)),
-              _chip('BMI',
-                  '${bmi.toStringAsFixed(1)} · ${user.getBMICategory()}'),
-            ]),
-          ],
-        ),
+
+    Widget metric(String label, String value, [Color color = HealthColors.panel]) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(
+              color: Color(0xFF9FB9A9),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.25,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: GoogleFonts.ibmPlexMono(
+              color: color,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return healthPanel(
+      padding: const EdgeInsets.all(20),
+      color: HealthColors.pine,
+      borderColor: HealthColors.pine,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 650;
+          final lead = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              healthEyebrow('offline training ledger', HealthColors.pulse),
+              const SizedBox(height: 10),
+              Text(
+                'Today’s burn is already evidence.',
+                style: TextStyle(
+                  color: HealthColors.panel,
+                  fontSize: compact ? 27 : 36,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: compact ? -0.9 : -1.4,
+                  height: 0.98,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Every calorie below is calculated and stored on this device.',
+                style: TextStyle(
+                  color: Color(0xFFDDE8D8),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          );
+          final numbers = Wrap(
+            spacing: compact ? 18 : 28,
+            runSpacing: 14,
+            children: [
+              metric('today', '${today.toStringAsFixed(0)} kcal', HealthColors.pulse),
+              metric('daily goal', '${goal.toStringAsFixed(0)} kcal'),
+              metric('7 days', '${week.toStringAsFixed(0)} kcal'),
+            ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (compact) ...[
+                lead,
+                const SizedBox(height: 18),
+                numbers,
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: lead),
+                    const SizedBox(width: 22),
+                    Flexible(child: numbers),
+                  ],
+                ),
+              const SizedBox(height: 16),
+              const PulseTape(height: 66, color: HealthColors.pulse, opacity: 0.30),
+              const SizedBox(height: 13),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  healthProofChip('BMR ${bmr.toStringAsFixed(0)}', HealthColors.pulse),
+                  healthProofChip('TDEE ${tdee.toStringAsFixed(0)}', HealthColors.cyan),
+                  healthProofChip('BMI ${bmi.toStringAsFixed(1)} · ${user.getBMICategory()}', HealthColors.ember),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
-  }
-
-  Widget _chip(String label, String value) {
-    return Chip(label: Text('$label: $value'));
   }
 }
 
@@ -498,79 +754,100 @@ class _WeeklyActivityCard extends StatelessWidget {
     );
     final weekTotal = totals.fold(0.0, (sum, value) => sum + value);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  '7-day activity trend',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    return healthPanel(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  healthEyebrow('weekly output tape'),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Seven days of local proof',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(
+                  color: HealthColors.ember.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: HealthColors.ember.withOpacity(0.24)),
                 ),
-                Text(
+                child: Text(
                   '${weekTotal.toStringAsFixed(0)} kcal',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
+                  style: GoogleFonts.ibmPlexMono(
+                    color: HealthColors.ember,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 136,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var index = 0; index < days.length; index++)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          totals[index] >= 1
+                              ? totals[index].toStringAsFixed(0)
+                              : '',
+                          style: GoogleFonts.ibmPlexMono(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: HealthColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 350),
+                          width: 26,
+                          height: 9 + (78 * totals[index] / maxCalories),
+                          decoration: BoxDecoration(
+                            color: totals[index] >= 1
+                                ? (index == days.length - 1
+                                    ? HealthColors.ember
+                                    : HealthColors.track)
+                                : HealthColors.faint,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(10),
+                              bottom: Radius.circular(4),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          _weekdayLabel(days[index].weekday),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: index == days.length - 1
+                                ? HealthColors.ember
+                                : HealthColors.muted,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 126,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var index = 0; index < days.length; index++)
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(
-                            totals[index] >= 1
-                                ? totals[index].toStringAsFixed(0)
-                                : '',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 350),
-                            width: 24,
-                            height: 8 + (72 * totals[index] / maxCalories),
-                            decoration: BoxDecoration(
-                              color: totals[index] >= 1
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context)
-                                      .colorScheme
-                                      .surfaceVariant,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            _weekdayLabel(days[index].weekday),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context).hintColor,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -582,35 +859,113 @@ class _SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userProv = context.watch<UserProvider>();
+    Widget actionRow({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: HealthColors.track.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: HealthColors.track),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(color: HealthColors.muted)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: HealthColors.muted),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ListTile(
-            title: const Text('Edit Profile'),
-            subtitle: Text(userProv.user?.name ?? 'Not set'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => _EditProfileScreen(initial: userProv.user),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              healthPanel(
+                color: HealthColors.pine,
+                borderColor: HealthColors.pine,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    healthEyebrow('device-local control room', HealthColors.pulse),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Nothing leaves this logbook.',
+                      style: TextStyle(
+                        color: HealthColors.panel,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Profile, activities, goals and GPS traces are stored locally for the offline demo.',
+                      style: TextStyle(color: Color(0xFFDDE8D8), height: 1.35),
+                    ),
+                  ],
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 12),
+              healthPanel(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    actionRow(
+                      icon: Icons.tune_outlined,
+                      title: 'Edit Profile',
+                      subtitle: userProv.user?.name ?? 'Not set',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => _EditProfileScreen(initial: userProv.user),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(height: 8),
+                    actionRow(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'About',
+                      subtitle: 'Calories Burnt Estimator',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const _AboutScreen()),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const Divider(),
-          ListTile(
-            title: const Text('About'),
-            subtitle: const Text('Calories Burnt Estimator'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const _AboutScreen()),
-              );
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -662,58 +1017,132 @@ class _AboutScreenState extends State<_AboutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Widget stat(String label, String value, Color color) {
+      return Container(
+        width: 168,
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.09),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: color.withOpacity(0.20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                color: color,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.15,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: HealthColors.ink,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('About')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('Calories Burnt Estimator',
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    healthPanel(
+                      color: HealthColors.pine,
+                      borderColor: HealthColors.pine,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          healthEyebrow('offline proof archive', HealthColors.pulse),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Your training evidence stays inspectable.',
                             style: TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w700)),
-                        SizedBox(height: 4),
-                        Text(
-                            'A lightweight fitness tracker with live steps, calories, and path tracking.'),
-                      ],
+                              color: HealthColors.panel,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          const Text(
+                            'A lightweight fitness tracker with live steps, calorie estimates, manual MET evidence and GPS path tracking — stored locally on this device.',
+                            style: TextStyle(color: Color(0xFFDDE8D8), height: 1.35),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Storage',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 8),
-                        Text(
-                            'Profile saved: ${_stats?['hasUserProfile'] == true ? 'Yes' : 'No'}'),
-                        Text('Activities: ${_stats?['activityCount'] ?? 0}'),
-                        Text('Total keys: ${_stats?['totalKeys'] ?? 0}'),
-                      ],
+                    const SizedBox(height: 12),
+                    healthPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          healthEyebrow('storage ledger'),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Local persistence inventory',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              stat(
+                                'profile',
+                                _stats?['hasUserProfile'] == true ? 'saved' : 'missing',
+                                HealthColors.track,
+                              ),
+                              stat(
+                                'activities',
+                                '${_stats?['activityCount'] ?? 0}',
+                                HealthColors.ember,
+                              ),
+                              stat(
+                                'keys',
+                                '${_stats?['totalKeys'] ?? 0}',
+                                HealthColors.cyan,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    healthPanel(
+                      padding: const EdgeInsets.all(8),
+                      child: ListTile(
+                        leading: const Icon(Icons.book_outlined, color: HealthColors.track),
+                        title: const Text(
+                          'Open source licenses',
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        subtitle: const Text('Inspect the libraries behind the demo'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: 'Calories Burnt Estimator',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                ListTile(
-                  leading: const Icon(Icons.book_outlined),
-                  title: const Text('Open source licenses'),
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: 'Calories Burnt Estimator',
-                  ),
-                ),
-              ],
+              ),
             ),
     );
   }
@@ -730,73 +1159,152 @@ class _LiveStatsRow extends StatelessWidget {
     final progress = (goal == 0) ? 0.0 : (steps / goal).clamp(0.0, 1.0);
     final paceMs = p.livePace; // meters/second
     final paceKmh = (paceMs * 3.6);
-    return Row(
-      children: [
-        SizedBox(
-          width: 88,
-          height: 88,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CircularProgressIndicator(
-                value: progress,
-                strokeWidth: 10,
+
+    Widget metric(String label, String value, Color color) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.09),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: color.withOpacity(0.20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                color: color,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.1,
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('${(progress * 100).toStringAsFixed(0)}%',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const Text('of goal'),
-                ],
-              )
+            ),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              style: GoogleFonts.ibmPlexMono(
+                color: HealthColors.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final goalButton = IconButton(
+      tooltip: 'Set daily steps goal',
+      onPressed: () async {
+        final controller = TextEditingController(text: '${p.dailyGoal}');
+        final v = await showDialog<int>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('Daily steps goal'),
+            content: TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Steps'),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel')),
+              FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context, int.tryParse(controller.text));
+                  },
+                  child: const Text('Save')),
             ],
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Steps: $steps',
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            Text('Calories: ${p.liveCalories.toStringAsFixed(1)} kcal'),
-            Text('Pace: ${paceKmh.toStringAsFixed(1)} km/h'),
-          ]),
-        ),
-        IconButton(
-          tooltip: 'Set daily steps goal',
-          onPressed: () async {
-            final controller = TextEditingController(text: '${p.dailyGoal}');
-            final v = await showDialog<int>(
-              context: context,
-              builder: (_) => AlertDialog(
-                title: const Text('Daily steps goal'),
-                content: TextField(
-                  controller: controller,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Steps'),
+        );
+        if (v != null && v > 0) {
+          if (!context.mounted) return;
+          await context.read<ActivityProvider>().setDailyGoal(v);
+        }
+      },
+      icon: const Icon(Icons.flag_circle_outlined, color: HealthColors.track),
+    );
+
+    final dial = SizedBox(
+      width: 94,
+      height: 94,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CircularProgressIndicator(
+            value: progress,
+            strokeWidth: 10,
+            color: HealthColors.ember,
+            backgroundColor: HealthColors.faint,
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${(progress * 100).toStringAsFixed(0)}%',
+                style: GoogleFonts.ibmPlexMono(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
                 ),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel')),
-                  FilledButton(
-                      onPressed: () {
-                        Navigator.pop(context, int.tryParse(controller.text));
-                      },
-                      child: const Text('Save')),
+              ),
+              const Text(
+                'of goal',
+                style: TextStyle(
+                  color: HealthColors.muted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          )
+        ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 500;
+        final metrics = Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  healthEyebrow('live movement tape'),
+                  const Spacer(),
+                  goalButton,
                 ],
               ),
-            );
-            if (v != null && v > 0) {
-              if (!context.mounted) return;
-              await context.read<ActivityProvider>().setDailyGoal(v);
-            }
-          },
-          icon: const Icon(Icons.flag_circle_outlined),
-        )
-      ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  metric('steps', '$steps', HealthColors.track),
+                  metric('burn', '${p.liveCalories.toStringAsFixed(1)} kcal', HealthColors.ember),
+                  metric('pace', '${paceKmh.toStringAsFixed(1)} km/h', HealthColors.cyan),
+                ],
+              ),
+            ],
+          ),
+        );
+        if (compact) {
+          return Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [dial, const SizedBox(width: 14), metrics],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [dial, const SizedBox(width: 18), metrics],
+        );
+      },
     );
   }
 }
@@ -816,7 +1324,7 @@ class _TrackingControlButton extends StatelessWidget {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           backgroundColor:
-              isOn ? Colors.redAccent : Theme.of(context).colorScheme.primary,
+              isOn ? HealthColors.ember : HealthColors.track,
           foregroundColor: Colors.white,
         ),
         icon: Icon(isOn
@@ -942,9 +1450,11 @@ class _ActivityLogSheetState extends State<_ActivityLogSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                healthEyebrow('manual MET evidence'),
+                const SizedBox(height: 5),
                 const Text(
                   'Log manual activity',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -990,14 +1500,22 @@ class _ActivityLogSheetState extends State<_ActivityLogSheet> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceVariant,
+                    color: HealthColors.faint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
-                    minutes <= 0
-                        ? 'Enter a duration to preview the estimate'
-                        : 'Estimated burn: ${estimate.toStringAsFixed(0)} kcal · MET ${_selected.metValue}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.local_fire_department_outlined, color: HealthColors.ember),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          minutes <= 0
+                              ? 'Enter a duration to preview the estimate'
+                              : 'Estimated burn: ${estimate.toStringAsFixed(0)} kcal · MET ${_selected.metValue}',
+                          style: GoogleFonts.ibmPlexMono(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -1058,8 +1576,8 @@ class _ElapsedTimerBlock extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            'Time: $t',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            'TIME $t',
+            style: GoogleFonts.ibmPlexMono(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.2),
           ),
         ),
       ),
@@ -1129,14 +1647,11 @@ class _CountdownOverlayState extends State<_CountdownOverlay>
                     width: 140,
                     height: 140,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: HealthColors.track,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withOpacity(0.5),
+                          color: HealthColors.track.withOpacity(0.38),
                           blurRadius: 20,
                           spreadRadius: 4,
                         )
@@ -1272,8 +1787,8 @@ class _LiveMapCardState extends State<_LiveMapCard> {
                               .map(
                                   (e) => latlng.LatLng(e.latitude, e.longitude))
                               .toList(),
-                          color: Theme.of(context).colorScheme.primary,
-                          strokeWidth: 4,
+                          color: HealthColors.cyan,
+                          strokeWidth: 5,
                         ),
                       ],
                     ),
@@ -1286,11 +1801,11 @@ class _LiveMapCardState extends State<_LiveMapCard> {
                         height: 18,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.blueAccent,
+                            color: HealthColors.cyan,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.blueAccent.withOpacity(0.4),
+                                color: HealthColors.cyan.withOpacity(0.42),
                                 blurRadius: 8,
                                 spreadRadius: 2,
                               ),
@@ -1301,6 +1816,26 @@ class _LiveMapCardState extends State<_LiveMapCard> {
                     ]),
                 ],
               ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: HealthColors.pine.withOpacity(0.86),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'GPS PATH',
+                  style: TextStyle(
+                    color: HealthColors.pulse,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.25,
+                  ),
+                ),
+              ),
+            ),
             if (positions.isNotEmpty)
               Positioned(
                 top: 8,
