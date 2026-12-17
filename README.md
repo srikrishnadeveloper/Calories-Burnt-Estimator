@@ -2,7 +2,7 @@
 
 An offline-first Flutter health tracker that combines live movement tracking with personalized MET-based calorie estimates. It is designed for simple daily use without costly wearables or an account.
 
-The current interface uses a paper training-log and sports-telemetry design system: warm ivory ledgers, pine-green proof panels, lime pulse tape, ember calorie accents and cyan GPS evidence.
+The current interface uses a calm offline health-coach design system: light sage surfaces, glanceable progress rings, compact metric cards, warm coral calorie accents and cyan GPS evidence. Privacy is communicated as a product behavior — local persistence — rather than as a decorative banner.
 
 ## Overview
 
@@ -17,7 +17,7 @@ The app combines profile inputs (age, gender, height, weight, activity level and
 - **Weekly activity trend**: compact seven-day bar chart summarizes local calorie history
 - **Daily step goal**: editable goal with visible progress while tracking
 - **Offline-first history**: profile, activities, daily goal and GPS path points persist locally with SharedPreferences
-- **Responsive training-log layout**: profile setup, dashboard, live controls, map evidence, history and settings adapt across phone, desktop and short landscape review windows
+- **Responsive health-dashboard layout**: profile setup, glanceable daily status, adjacent live controls, weekly output, compact map evidence, history and settings adapt across phone, desktop and short landscape review windows
 
 ## Project structure
 
@@ -36,7 +36,8 @@ lib/
 │   ├── activity_recorder_service.dart  # Pedometer/GPS/IMU recording plus explicit demo mode
 │   └── local_storage_service.dart      # SharedPreferences persistence
 └── utils/
-    └── app_theme.dart            # Material theme
+    ├── app_theme.dart            # Material theme
+    └── health_theme.dart         # Health-product colors, cards and small primitives
 ```
 
 ## Dependencies
@@ -93,7 +94,7 @@ The app has no backend account system. Profile data, activities, daily goals and
 flutter test
 ```
 
-The regression suite covers first-run training-log rendering, the profile proof markers, and verifies that manual MET activities persist locally and roll into daily/weekly totals.
+The regression suite covers first-run profile setup rendering, the offline proof markers, and verifies that manual MET activities persist locally and roll into daily/weekly totals.
 
 ## Future enhancements
 

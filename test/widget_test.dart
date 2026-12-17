@@ -17,10 +17,61 @@ void main() {
     expect(find.text('Age'), findsOneWidget);
     expect(find.text('Weight (kg)'), findsOneWidget);
     expect(find.text('Height (cm)'), findsOneWidget);
-    expect(find.textContaining('Your body is the sensor'), findsOneWidget);
+    expect(find.textContaining('Private health tracking'), findsOneWidget);
     expect(find.text('offline profile'), findsOneWidget);
     expect(find.text('MET estimates'), findsOneWidget);
     expect(find.text('GPS path'), findsOneWidget);
+  });
+
+  test('activity IDs stay unique even when entries are created together', () {
+    final first = Activity.create(
+      name: 'Walking',
+      metValue: 4.3,
+      type: ActivityType.cardio,
+      icon: '🚶‍♂️',
+      date: DateTime.now(),
+      duration: 20,
+      userWeight: 70,
+    );
+    final second = Activity.create(
+      name: 'Running',
+      metValue: 9.8,
+      type: ActivityType.cardio,
+      icon: '🏃‍♂️',
+      date: DateTime.now(),
+      duration: 20,
+      userWeight: 70,
+    );
+
+    expect(first.id, isNot(second.id));
+
+    final migrated = Activity.listFromPrefs(
+      Activity.listToPrefs([
+        Activity(
+          id: 'duplicate',
+          name: 'Walking',
+          metValue: 4.3,
+          type: ActivityType.cardio,
+          icon: '🚶‍♂️',
+          date: DateTime.now(),
+          duration: 20,
+          userWeight: 70,
+          caloriesBurnt: 100,
+        ),
+        Activity(
+          id: 'duplicate',
+          name: 'Running',
+          metValue: 9.8,
+          type: ActivityType.cardio,
+          icon: '🏃‍♂️',
+          date: DateTime.now(),
+          duration: 20,
+          userWeight: 70,
+          caloriesBurnt: 200,
+        ),
+      ]),
+    );
+    expect(migrated.map((activity) => activity.id).toSet().length, 2);
   });
 
   test('manual MET activities persist and roll into daily and weekly totals',

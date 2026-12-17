@@ -1,4 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
+
+final _activityIdRandom = Random();
+
+String _newActivityId() =>
+    '${DateTime.now().microsecondsSinceEpoch}-${_activityIdRandom.nextInt(0xffffffff).toRadixString(16)}';
 
 enum ActivityType { cardio, strength, sports, outdoor, other }
 
@@ -39,7 +45,7 @@ class Activity {
   }) {
     final calories = _calculateCaloriesBurned(metValue, userWeight, duration);
     return Activity(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: _newActivityId(),
       name: name,
       metValue: metValue,
       type: type,
@@ -93,7 +99,23 @@ class Activity {
   static List<Activity> listFromPrefs(String? jsonStr) {
     if (jsonStr == null || jsonStr.isEmpty) return [];
     final list = (json.decode(jsonStr) as List).cast<Map<String, dynamic>>();
-    return list.map(Activity.fromJson).toList();
+    final seenIds = <String>{};
+    return list.map((item) {
+      final activity = Activity.fromJson(item);
+      if (seenIds.add(activity.id)) return activity;
+      return Activity(
+        id: _newActivityId(),
+        name: activity.name,
+        metValue: activity.metValue,
+        type: activity.type,
+        icon: activity.icon,
+        date: activity.date,
+        duration: activity.duration,
+        userWeight: activity.userWeight,
+        caloriesBurnt: activity.caloriesBurnt,
+        notes: activity.notes,
+      );
+    }).toList();
   }
 
   static String listToPrefs(List<Activity> items) =>

@@ -6,7 +6,7 @@ import 'health_theme.dart';
 class AppTheme {
   static ThemeData get light {
     final base = ThemeData.light(useMaterial3: true);
-    final text = GoogleFonts.spaceGroteskTextTheme(base.textTheme).apply(
+    final text = GoogleFonts.interTextTheme(base.textTheme).apply(
       bodyColor: HealthColors.ink,
       displayColor: HealthColors.ink,
     );
@@ -34,7 +34,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: HealthColors.paper,
         foregroundColor: HealthColors.ink,
-        titleTextStyle: GoogleFonts.spaceGrotesk(
+        titleTextStyle: GoogleFonts.inter(
           fontSize: 20,
           fontWeight: FontWeight.w800,
           color: HealthColors.ink,
@@ -63,9 +63,10 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: HealthColors.track,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontWeight: FontWeight.w900),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -73,16 +74,18 @@ class AppTheme {
           backgroundColor: HealthColors.track,
           foregroundColor: Colors.white,
           elevation: 0,
-          textStyle: const TextStyle(fontWeight: FontWeight.w900),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: HealthColors.track,
           side: const BorderSide(color: HealthColors.track, width: 1.4),
-          textStyle: const TextStyle(fontWeight: FontWeight.w900),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
