@@ -14,6 +14,8 @@ import '../services/local_storage_service.dart';
 import '../utils/health_theme.dart';
 import '../utils/health_validation.dart';
 
+const _demoMode = String.fromEnvironment('CALORIES_DEMO') == 'true';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -1105,7 +1107,9 @@ class _SettingsScreen extends StatelessWidget {
           content: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: 520),
             child: Text(
-              'This removes your profile and body measurements, saved activities, daily step goal and stored GPS paths from this device. Only a small non-health erase preference remains so demo examples do not reappear.',
+              _demoMode
+                  ? 'This removes your profile and body measurements, saved activities, daily step goal and stored GPS paths from this device. Only a small non-health erase preference remains so demo examples do not reappear.'
+                  : 'This removes your profile and body measurements, saved activities, daily step goal and stored GPS paths from this device.',
             ),
           ),
           actions: [
