@@ -12,6 +12,7 @@ import '../providers/user_provider.dart';
 import '../providers/activity_provider.dart';
 import '../services/local_storage_service.dart';
 import '../utils/health_theme.dart';
+import '../utils/health_validation.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -130,7 +131,7 @@ class _ProfileSetupState extends State<_ProfileSetup> {
           decoration: _dec('Age', icon: Icons.cake_outlined),
           textInputAction: TextInputAction.next,
           keyboardType: TextInputType.number,
-          validator: (v) => (int.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+          validator: HealthInputValidation.age,
         ),
       ),
       SizedBox(width: compactLandscape ? 10 : 16),
@@ -159,8 +160,7 @@ class _ProfileSetupState extends State<_ProfileSetup> {
           decoration: _dec('Weight (kg)', icon: Icons.monitor_weight_outlined),
           textInputAction: TextInputAction.next,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          validator: (v) =>
-              (double.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+          validator: HealthInputValidation.weightKg,
         ),
       ),
       SizedBox(width: compactLandscape ? 10 : 16),
@@ -169,8 +169,7 @@ class _ProfileSetupState extends State<_ProfileSetup> {
           controller: _heightCtrl,
           decoration: _dec('Height (cm)', icon: Icons.height_outlined),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          validator: (v) =>
-              (double.tryParse(v ?? '') ?? 0) > 0 ? null : 'Invalid',
+          validator: HealthInputValidation.heightCm,
         ),
       ),
     ]);
@@ -1643,7 +1642,10 @@ class _ActivityLogSheetState extends State<_ActivityLogSheet> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().user!;
-    final minutes = int.tryParse(_durationCtrl.text) ?? 0;
+    final minutes =
+        HealthInputValidation.manualDurationMinutes(_durationCtrl.text) ?? 0;
+    final durationError =
+        HealthInputValidation.manualDuration(_durationCtrl.text);
     final estimate = minutes <= 0
         ? 0.0
         : Activity.calculateCaloriesBurned(
@@ -1704,9 +1706,10 @@ class _ActivityLogSheetState extends State<_ActivityLogSheet> {
                 TextField(
                   controller: _durationCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Duration (minutes)',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
+                    errorText: durationError,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),

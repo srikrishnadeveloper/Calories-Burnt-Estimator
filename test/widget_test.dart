@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:calories_burnt_estimator/main.dart';
@@ -5,6 +6,7 @@ import 'package:calories_burnt_estimator/models/activity.dart';
 import 'package:calories_burnt_estimator/providers/activity_provider.dart';
 import 'package:calories_burnt_estimator/services/local_storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:calories_burnt_estimator/utils/health_validation.dart';
 
 void main() {
   testWidgets('profile setup renders for a new user',
@@ -21,6 +23,52 @@ void main() {
     expect(find.text('offline profile'), findsOneWidget);
     expect(find.text('MET estimates'), findsOneWidget);
     expect(find.text('GPS path'), findsOneWidget);
+  });
+
+  test(
+      'health input validation accepts broad adult boundaries and rejects impossible values',
+      () {
+    expect(HealthInputValidation.age('19'), isNull);
+    expect(HealthInputValidation.age('120'), isNull);
+    expect(HealthInputValidation.weightKg('20'), isNull);
+    expect(HealthInputValidation.weightKg('500'), isNull);
+    expect(HealthInputValidation.heightCm('100'), isNull);
+    expect(HealthInputValidation.heightCm('250'), isNull);
+
+    expect(HealthInputValidation.age('18'), isNotNull);
+    expect(HealthInputValidation.age('121'), isNotNull);
+    expect(HealthInputValidation.age('30.5'), isNotNull);
+    expect(HealthInputValidation.weightKg('19.9'), isNotNull);
+    expect(HealthInputValidation.weightKg('500.1'), isNotNull);
+    expect(HealthInputValidation.weightKg('NaN'), isNotNull);
+    expect(HealthInputValidation.heightCm('99.9'), isNotNull);
+    expect(HealthInputValidation.heightCm('250.1'), isNotNull);
+
+    expect(HealthInputValidation.manualDurationMinutes('1'), 1);
+    expect(HealthInputValidation.manualDurationMinutes('1440'), 1440);
+    expect(HealthInputValidation.manualDurationMinutes('0'), isNull);
+    expect(HealthInputValidation.manualDurationMinutes('-5'), isNull);
+    expect(HealthInputValidation.manualDurationMinutes('30.5'), isNull);
+    expect(HealthInputValidation.manualDurationMinutes('1441'), isNull);
+  });
+
+  testWidgets('impossible profile measurements do not save',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Boundary Test');
+    await tester.enterText(find.byType(TextFormField).at(1), '500');
+    await tester.enterText(find.byType(TextFormField).at(2), '1000');
+    await tester.enterText(find.byType(TextFormField).at(3), '20');
+    await tester.ensureVisible(find.text('Save Profile'));
+    await tester.tap(find.text('Save Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Use 19–120 years'), findsOneWidget);
+    expect(find.text('Use 20–500 kg'), findsOneWidget);
+    expect(find.text('Use 100–250 cm'), findsOneWidget);
+    expect(find.text('Create Your Profile'), findsOneWidget);
   });
 
   test('activity IDs stay unique even when entries are created together', () {
