@@ -20,4 +20,9 @@ class UserProvider extends ChangeNotifier {
     await _storage.saveUser(user);
     notifyListeners();
   }
+
+  void clearUser() {
+    _user = null;
+    notifyListeners();
+  }
 }

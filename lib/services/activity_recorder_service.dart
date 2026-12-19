@@ -350,6 +350,13 @@ class ActivityRecorderService {
     }
   }
 
+  void discardPath() {
+    _path.clear();
+    _warmupBuffer.clear();
+    _warmupDone = false;
+    _currentPos = null;
+  }
+
   Future<void> clearPath() async {
     // Clear recorded path and restart a warm-up window to acquire a precise fix
     _path.clear();

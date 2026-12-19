@@ -11,6 +11,7 @@ class LocalStorageService {
   static const _activitiesKey = 'activities';
   static const _dailyGoalKey = 'daily_steps_goal';
   static const _pathPrefix = 'path_'; // key prefix, then yyyymmdd
+  static const _demoSeedSuppressedKey = 'demo_seed_suppressed';
 
   Future<Map<String, dynamic>> getStorageStats() async {
     final prefs = await SharedPreferences.getInstance();
@@ -68,15 +69,23 @@ class LocalStorageService {
     await prefs.setInt(_dailyGoalKey, steps);
   }
 
-  Future<void> clearAllData() async {
+  Future<void> clearAllData({bool suppressDemoSeed = false}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
     await prefs.remove(_activitiesKey);
-    // Remove all path_* keys
+    await prefs.remove(_dailyGoalKey);
     final toRemove = prefs.getKeys().where((k) => k.startsWith(_pathPrefix));
     for (final k in toRemove) {
       await prefs.remove(k);
     }
+    if (suppressDemoSeed) {
+      await prefs.setBool(_demoSeedSuppressedKey, true);
+    }
+  }
+
+  Future<bool> isDemoSeedSuppressed() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_demoSeedSuppressedKey) ?? false;
   }
 
   Future<void> insertDummyData() async {

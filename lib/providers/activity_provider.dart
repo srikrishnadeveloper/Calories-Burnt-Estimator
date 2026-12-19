@@ -48,7 +48,9 @@ class ActivityProvider extends ChangeNotifier {
     _activities
       ..clear()
       ..addAll(await _storage.loadActivities());
-    if (_demoMode && _activities.isEmpty) {
+    if (_demoMode &&
+        _activities.isEmpty &&
+        !(await _storage.isDemoSeedSuppressed())) {
       final now = DateTime.now();
       final seeded = [
         Activity.create(
@@ -254,6 +256,27 @@ class ActivityProvider extends ChangeNotifier {
   Future<void> remove(String id) async {
     _activities.removeWhere((a) => a.id == id);
     await _storage.deleteActivity(id);
+    notifyListeners();
+  }
+
+  Future<void> eraseAllData() async {
+    cancelCountdown();
+    await _recorder.stop();
+    await _stepsSub?.cancel();
+    await _kcalSub?.cancel();
+    await _paceSub?.cancel();
+    await _curPosSub?.cancel();
+    _tracking = false;
+    _liveSteps = 0;
+    _liveCalories = 0;
+    _livePace = 0;
+    _elapsedTimer?.cancel();
+    _elapsedTimer = null;
+    _elapsedSeconds = 0;
+    _activities.clear();
+    _dailyGoal = 10000;
+    _recorder.discardPath();
+    await _storage.clearAllData(suppressDemoSeed: _demoMode);
     notifyListeners();
   }
 

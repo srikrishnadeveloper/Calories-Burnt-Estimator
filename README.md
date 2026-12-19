@@ -17,6 +17,7 @@ The app combines profile inputs (age, gender, height, weight, activity level and
 - **Weekly activity trend**: compact seven-day bar chart summarizes local calorie history
 - **Daily step goal**: editable goal with visible progress while tracking
 - **Offline-first history**: profile, activities, daily goal and GPS path points persist locally with SharedPreferences
+- **Local erasure control**: Settings can erase profile, activity, goal and GPS-path evidence from this device after exact-scope confirmation
 - **Responsive health-dashboard layout**: profile setup, glanceable daily status, adjacent live controls, weekly output, compact map evidence, history and settings adapt across phone, desktop and short landscape review windows
 
 ## Project structure
@@ -86,7 +87,7 @@ The current predefined manual logger supports walking, running, cycling, yoga an
 
 ## Data and privacy
 
-The app has no backend account system. Profile data, activities, daily goals and stored path points remain in device-local storage. The map tiles require internet access, but profile creation, tracking state, calorie calculations and activity history are local. Clearing browser/app storage removes the data.
+The app has no backend account system. Profile data, activities, daily goals and stored path points remain in device-local storage. The map tiles require internet access, but profile creation, tracking state, calorie calculations and activity history are local. Settings includes **Erase local data**, which removes profile/body measurements, saved activities, the daily step goal and stored GPS paths from this device after exact-scope confirmation. In explicit demo mode, a small non-health preference prevents demo baseline entries from silently reappearing after that deliberate erase; unrelated local preferences are not touched.
 
 ## Testing
 

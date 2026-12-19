@@ -955,16 +955,19 @@ class _WeeklyActivityCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  healthEyebrow('weekly output'),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Seven days of activity',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    healthEyebrow('weekly output'),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Seven days of activity',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
               ),
               Container(
                 padding:
@@ -1056,6 +1059,7 @@ class _SettingsScreen extends StatelessWidget {
       required String title,
       required String subtitle,
       required VoidCallback onTap,
+      Color color = HealthColors.track,
     }) {
       return InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -1068,10 +1072,10 @@ class _SettingsScreen extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: HealthColors.track.withOpacity(0.10),
+                  color: color.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: HealthColors.track),
+                child: Icon(icon, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1090,6 +1094,47 @@ class _SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+      );
+    }
+
+    Future<void> confirmEraseLocalData() async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Erase local data?'),
+          content: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 520),
+            child: Text(
+              'This removes your profile and body measurements, saved activities, daily step goal and stored GPS paths from this device. Only a small non-health erase preference remains so demo examples do not reappear.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep data'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: HealthColors.ember,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Erase data'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final activityProvider = context.read<ActivityProvider>();
+      final userProvider = context.read<UserProvider>();
+      await activityProvider.eraseAllData();
+      userProvider.clearUser();
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Local health data erased')),
       );
     }
 
@@ -1141,6 +1186,15 @@ class _SettingsScreen extends StatelessWidget {
                           ),
                         );
                       },
+                    ),
+                    const Divider(height: 8),
+                    actionRow(
+                      icon: Icons.delete_outline,
+                      title: 'Erase local data',
+                      subtitle:
+                          'Remove health and GPS evidence from this device',
+                      color: HealthColors.ember,
+                      onTap: confirmEraseLocalData,
                     ),
                     const Divider(height: 8),
                     actionRow(
