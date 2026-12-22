@@ -1505,11 +1505,13 @@ class _LiveStatsRow extends StatelessWidget {
           SizedBox(
             width: 94,
             height: 94,
-            child: CircularProgressIndicator(
-              value: progress,
-              strokeWidth: 10,
-              color: HealthColors.track,
-              backgroundColor: HealthColors.faint,
+            child: ExcludeSemantics(
+              child: CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 10,
+                color: HealthColors.track,
+                backgroundColor: HealthColors.faint,
+              ),
             ),
           ),
           Column(

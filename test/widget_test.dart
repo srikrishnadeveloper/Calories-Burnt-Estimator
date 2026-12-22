@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:calories_burnt_estimator/main.dart';
 import 'package:calories_burnt_estimator/models/activity.dart';
@@ -26,6 +27,8 @@ void main() {
     expect(find.text('offline profile'), findsOneWidget);
     expect(find.text('MET estimates'), findsOneWidget);
     expect(find.text('GPS path'), findsOneWidget);
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pump();
   });
 
   test(
@@ -242,5 +245,7 @@ void main() {
     expect(prefs.containsKey('activities'), isFalse);
     expect(prefs.containsKey('daily_steps_goal'), isFalse);
     expect(prefs.containsKey('path_20261219'), isFalse);
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pump();
   });
 }
