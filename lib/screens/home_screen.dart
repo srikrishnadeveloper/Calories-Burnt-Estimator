@@ -345,12 +345,15 @@ class _ProfileSetupState extends State<_ProfileSetup> {
             healthEyebrow(
                 widget.isEditing ? 'profile details' : 'profile setup'),
             const SizedBox(height: 7),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: compactLandscape ? 19 : 23,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: compactLandscape ? 19 : 23,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                ),
               ),
             ),
             SizedBox(height: compactLandscape ? 10 : 18),
