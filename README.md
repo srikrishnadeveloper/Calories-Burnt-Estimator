@@ -2,6 +2,8 @@
 
 An offline-first Flutter health tracker that combines live movement tracking with personalized MET-based calorie estimates. It is designed for simple daily use without costly wearables or an account.
 
+**Live web demo:** [calories-estimator.appwrite.network](https://calories-estimator.appwrite.network) — demo-mode build in the browser, no account needed.
+
 The current interface uses a calm offline health-coach design system: light sage surfaces, glanceable progress rings, compact metric cards, warm coral calorie accents and cyan GPS evidence. Privacy is communicated as a product behavior — local persistence — rather than as a decorative banner.
 
 ## Overview
