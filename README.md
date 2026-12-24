@@ -50,6 +50,8 @@ Core dependencies are limited to the packages the app uses: Provider, SharedPref
 ## Getting started
 
 ```bash
+git clone https://github.com/srikrishnadeveloper/Calories-Burnt-Estimator.git
+cd Calories-Burnt-Estimator
 flutter pub get
 flutter run
 ```
